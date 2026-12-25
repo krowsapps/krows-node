@@ -1,0 +1,46 @@
+{
+  "name": "@krows/sdk",
+  "version": "1.0.0",
+  "description": "Official Krows library: customers, invoices, payments, stock, expenses and team.",
+  "keywords": [
+    "krows",
+    "invoicing",
+    "invoices",
+    "verifactu",
+    "payments",
+    "expenses",
+    "stock",
+    "accounting",
+    "api",
+    "sdk"
+  ],
+  "homepage": "https://developers.krows.app",
+  "bugs": {
+    "url": "https://github.com/krowsapps/krows-node/issues"
+  },
+  "author": "Krows <hello@krows.app> (https://krows.app)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/krowsapps/krows-node.git",
+    "directory": "packages/sdk"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./src/index.d.ts",
+  "files": [
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

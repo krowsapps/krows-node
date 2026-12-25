@@ -1,0 +1,43 @@
+{
+  "name": "@krows/cli",
+  "version": "1.0.0",
+  "description": "Your company from the terminal: invoices, customers, expenses and webhooks on your own computer.",
+  "keywords": [
+    "krows",
+    "cli",
+    "invoicing",
+    "invoices",
+    "verifactu",
+    "webhooks",
+    "expenses",
+    "accounting"
+  ],
+  "homepage": "https://developers.krows.app",
+  "bugs": {
+    "url": "https://github.com/krowsapps/krows-node/issues"
+  },
+  "author": "Krows <hello@krows.app> (https://krows.app)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/krowsapps/krows-node.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "krows": "bin/krows.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "dependencies": {
+    "@krows/sdk": "^1.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

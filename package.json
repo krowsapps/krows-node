@@ -1,0 +1,18 @@
+{
+  "name": "krows-node",
+  "private": true,
+  "description": "The Krows library for JavaScript and TypeScript, and the krows command",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/sdk",
+    "packages/cli"
+  ],
+  "engines": {
+    "node": ">=20.3"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.js",
+    "test": "node --test test/*.test.js"
+  }
+}
