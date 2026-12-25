@@ -1,7 +1,7 @@
 // Official Krows library. No dependencies: it runs in Node.js 20+, Deno, Bun and edge workers. Keep your key on the server.
 import { ROUTES, VERSION_API } from './routes.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const RETRY = new Set([408, 425, 429, 502, 503, 504]);
 const env = (k) => globalThis.process?.env?.[k];
 
@@ -35,10 +35,10 @@ function form({ file, filename, metadata, ...rest }) {
 
 export default class Krows {
   #key; #o;
-  constructor(key = env('KROWS_KEY'), { baseUrl = env('KROWS_API') ?? 'https://api.krows.app/v1', timeout = 30_000, maxRetries = 2, fetch: f } = {}) {
-    if (!/^(sk|rk)_(test|live)_/.test(String(key ?? ''))) throw new KrowsError('Krows needs a secret key, which starts with sk_test_, sk_live_, rk_test_ or rk_live_. Create one at https://app.krows.app/?devs=api', { type: 'authentication_error', code: 'key_missing' });
+  constructor(key = env('KROWS_KEY'), { baseUrl = env('KROWS_API') ?? 'https://api.krows.app/v1', timeout = 30_000, maxRetries = 2, fetch: f, account = env('KROWS_ACCOUNT') } = {}) {
+    if (!/^(sk|rk)_(test|live)_/.test(String(key ?? ''))) throw new KrowsError('Krows needs a secret key, which starts with sk_test_, sk_live_, rk_test_ or rk_live_. Create one at https://app.krows.app/?devs=api, or at https://developers.krows.app/console/ if it is for your customers', { type: 'authentication_error', code: 'key_missing' });
     this.#key = key;
-    this.#o = { baseUrl: baseUrl.replace(/\/$/, ''), timeout, maxRetries, fetch: f ?? ((...a) => globalThis.fetch(...a)) };
+    this.#o = { baseUrl: baseUrl.replace(/\/$/, ''), timeout, maxRetries, account, fetch: f ?? ((...a) => globalThis.fetch(...a)) };
     for (const [resource, fn, method, path, flags] of ROUTES) {
       let r = this;
       for (const x of resource.split('.')) r = r[x] ??= {};
@@ -54,6 +54,9 @@ export default class Krows {
       };
     }
   }
+
+  // The same key acting for one of your accounts. Only for developer keys
+  withAccount(account) { return new Krows(this.#key, { ...this.#o, account }); }
 
   request(method, path, params, options) { return this.#send(method.toUpperCase(), path.replace(/^(\/v1)?\/?/, '/'), params, options); }
 
@@ -76,8 +79,9 @@ export default class Krows {
   }
 
   async #send(method, path, params, options = {}, binary = false) {
-    const { timeout = this.#o.timeout, maxRetries = this.#o.maxRetries, signal } = options, get = method === 'GET';
+    const { timeout = this.#o.timeout, maxRetries = this.#o.maxRetries, account = this.#o.account, signal } = options, get = method === 'GET';
     const headers = { Authorization: `Bearer ${this.#key}`, Accept: binary ? '*/*' : 'application/json', 'User-Agent': `krows-node/${VERSION}`, 'Krows-Client': `krows-node/${VERSION} api/${VERSION_API}` };
+    if (account) headers['Krows-Account'] = account;
     let body;
     if (!get) {
       // The same key in every try: if the first one did arrive, it isn't done twice

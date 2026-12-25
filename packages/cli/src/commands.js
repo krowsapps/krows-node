@@ -49,6 +49,12 @@ export const ROUTES = [
   ['expenses', 'markPaid', 'POST', '/expenses/{id}/mark_paid', ''],
   ['expenses', 'file', 'GET', '/expenses/{id}/file', 'b'],
   ['account', 'get', 'GET', '/account', ''],
+  ['accounts', 'create', 'POST', '/accounts', ''],
+  ['accounts', 'list', 'GET', '/accounts', 'l'],
+  ['accounts', 'get', 'GET', '/accounts/{id}', ''],
+  ['accounts', 'update', 'PATCH', '/accounts/{id}', ''],
+  ['accounts', 'delete', 'DELETE', '/accounts/{id}', ''],
+  ['accounts', 'authorizationLink', 'POST', '/accounts/{id}/authorization_link', ''],
   ['webhookEndpoints', 'create', 'POST', '/webhook_endpoints', ''],
   ['webhookEndpoints', 'list', 'GET', '/webhook_endpoints', 'l'],
   ['webhookEndpoints', 'get', 'GET', '/webhook_endpoints/{id}', ''],
@@ -1783,6 +1789,138 @@ export const FIELDS = {
  },
  "account.get": {
   "d": "Get the account"
+ },
+ "accounts.create": {
+  "d": "Create an account",
+  "body": {
+   "name": {
+    "t": "string",
+    "req": true,
+    "d": "What you call it."
+   },
+   "legal_name": {
+    "t": "string",
+    "d": "Its name on the invoices."
+   },
+   "type": {
+    "t": "string",
+    "of": [
+     "company",
+     "individual"
+    ],
+    "d": "company or individual."
+   },
+   "tax_id": {
+    "t": "string",
+    "req": true,
+    "d": "Spanish tax ID: NIF, NIE or CIF."
+   },
+   "address": {
+    "t": "string",
+    "d": "Its address on the invoices."
+   },
+   "city": {
+    "t": "string",
+    "d": "City where it signs the authorization."
+   },
+   "email": {
+    "t": "string",
+    "d": "Whoever represents it."
+   },
+   "external_id": {
+    "t": "string",
+    "d": "Your own ID for this customer."
+   },
+   "metadata": {
+    "t": "object",
+    "d": "Up to 20 keys of your own, with text, numbers or booleans."
+   }
+  }
+ },
+ "accounts.list": {
+  "d": "List accounts",
+  "query": {
+   "external_id": {
+    "t": "string",
+    "d": "Only the one with this ID of yours."
+   },
+   "archived": {
+    "t": "string",
+    "d": "Send true to include the archived ones."
+   },
+   "limit": {
+    "t": "integer",
+    "d": "How many objects to return, from 1 to 100."
+   },
+   "starting_after": {
+    "t": "string",
+    "d": "ID of the last object of the previous page."
+   }
+  }
+ },
+ "accounts.get": {
+  "d": "Get an account"
+ },
+ "accounts.update": {
+  "d": "Change an account",
+  "body": {
+   "name": {
+    "t": "string",
+    "d": "What you call it."
+   },
+   "legal_name": {
+    "t": "string",
+    "d": "Its name on the invoices."
+   },
+   "tax_id": {
+    "t": "string",
+    "d": "Spanish tax ID: NIF, NIE or CIF."
+   },
+   "address": {
+    "t": "string",
+    "d": "Its address on the invoices."
+   },
+   "city": {
+    "t": "string",
+    "d": "City where it signs the authorization."
+   },
+   "email": {
+    "t": "string",
+    "d": "Whoever represents it."
+   },
+   "external_id": {
+    "t": "string",
+    "d": "Your own ID for this customer."
+   },
+   "metadata": {
+    "t": "object",
+    "d": "Up to 20 keys of your own, with text, numbers or booleans."
+   }
+  }
+ },
+ "accounts.delete": {
+  "d": "Archive an account"
+ },
+ "accounts.authorizationLink": {
+  "d": "Ask for authorization",
+  "body": {
+   "email": {
+    "t": "string",
+    "d": "If you send it, we email the link on your behalf."
+   },
+   "return_url": {
+    "t": "string",
+    "d": "Where they go when they finish."
+   },
+   "language": {
+    "t": "string",
+    "of": [
+     "es",
+     "en"
+    ],
+    "d": "Language of the page and the email: es, the default, or en."
+   }
+  }
  },
  "webhookEndpoints.create": {
   "d": "Create an endpoint",

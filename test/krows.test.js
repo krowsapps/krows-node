@@ -36,6 +36,12 @@ test('names follow the routes', async () => {
   await k.team.timeOff.approve('off_1'); await k.testHelpers.paymentLinks.pay('plink_1'); await k.testHelpers.reset(); await k.checkout.sessions.create({}); await k.team.payroll.get('2027-01');
   assert.deepEqual(seen.map((x) => `${x.method} ${x.url.slice(3)}`), ['POST /invoices/inv_1/mark_paid', 'GET /products/prod_1/stock', 'POST /products/prod_1/stock', 'POST /team/time-off/off_1/approve', 'POST /test_helpers/payment_links/plink_1/pay', 'POST /test_helpers/reset', 'POST /checkout/sessions', 'GET /team/payroll/2027-01']);
 });
+test('one key for many accounts', async () => {
+  const k = api();
+  await k.accounts.create({ name: 'Bar Pepe', tax_id: 'B87654323' }); await k.withAccount('acct_1').invoices.list(); await k.invoices.list({}, { account: 'acct_2' }); await k.customers.list(); await k.accounts.authorizationLink('acct_1', {});
+  assert.deepEqual(seen.map((x) => x.headers['krows-account']), [undefined, 'acct_1', 'acct_2', undefined, undefined]);
+  assert.equal(seen[4].url, '/v1/accounts/acct_1/authorization_link');
+});
 test('an ID can never change the route', async () => { const k = api(); await k.customers.get('../account?x=1'); assert.equal(seen[0].url, '/v1/customers/..%2Faccount%3Fx%3D1'); await assert.rejects(async () => k.customers.get(), /needs the id/); });
 test('goes through every page', async () => {
   const k = api([200, { data: [{ id: 'a' }, { id: 'b' }], has_more: true }], [200, { data: [{ id: 'c' }], has_more: false }]), ids = [];

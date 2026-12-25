@@ -9,6 +9,8 @@ export interface KrowsOptions {
   maxRetries?: number;
   /** Your own fetch, for tests or proxies */
   fetch?: typeof fetch;
+  /** With a developer key, the account (acct_…) every request is for. Defaults to the KROWS_ACCOUNT environment variable */
+  account?: string;
 }
 export interface RequestOptions {
   /** The same key returns the same answer for 24 hours. One is created for you in every POST, PATCH and DELETE */
@@ -16,6 +18,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   timeout?: number;
   maxRetries?: number;
+  /** With a developer key, the account (acct_…) this request is for */
+  account?: string;
 }
 export interface FileParams {
   file: Blob | Uint8Array | ArrayBuffer;
@@ -56,6 +60,8 @@ export default class Krows {
   /** Without a key it uses the KROWS_KEY environment variable */
   constructor(key?: string, options?: KrowsOptions);
   static webhooks: typeof webhooks;
+  /** The same key acting for one of your accounts. Only for developer keys: https://developers.krows.app/platform/ */
+  withAccount(account: string): Krows;
   /** Any route, including ones newer than this version of the library */
   request<T = any>(method: string, path: string, params?: Record<string, any>, options?: RequestOptions): Promise<T>;
   /* RESOURCES */

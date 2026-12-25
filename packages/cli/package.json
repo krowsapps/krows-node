@@ -1,6 +1,6 @@
 {
   "name": "@krows/cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Your company from the terminal: invoices, customers, expenses and webhooks on your own computer.",
   "keywords": [
     "krows",
@@ -35,7 +35,7 @@
     "src"
   ],
   "dependencies": {
-    "@krows/sdk": "^1.0.0"
+    "@krows/sdk": "^1.1.0"
   },
   "publishConfig": {
     "access": "public"

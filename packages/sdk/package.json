@@ -1,6 +1,6 @@
 {
   "name": "@krows/sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Official Krows library: customers, invoices, payments, stock, expenses and team.",
   "keywords": [
     "krows",

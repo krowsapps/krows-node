@@ -9,6 +9,8 @@ export interface KrowsOptions {
   maxRetries?: number;
   /** Your own fetch, for tests or proxies */
   fetch?: typeof fetch;
+  /** With a developer key, the account (acct_…) every request is for. Defaults to the KROWS_ACCOUNT environment variable */
+  account?: string;
 }
 export interface RequestOptions {
   /** The same key returns the same answer for 24 hours. One is created for you in every POST, PATCH and DELETE */
@@ -16,6 +18,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   timeout?: number;
   maxRetries?: number;
+  /** With a developer key, the account (acct_…) this request is for */
+  account?: string;
 }
 export interface FileParams {
   file: Blob | Uint8Array | ArrayBuffer;
@@ -56,6 +60,8 @@ export default class Krows {
   /** Without a key it uses the KROWS_KEY environment variable */
   constructor(key?: string, options?: KrowsOptions);
   static webhooks: typeof webhooks;
+  /** The same key acting for one of your accounts. Only for developer keys: https://developers.krows.app/platform/ */
+  withAccount(account: string): Krows;
   /** Any route, including ones newer than this version of the library */
   request<T = any>(method: string, path: string, params?: Record<string, any>, options?: RequestOptions): Promise<T>;
   readonly customers: {
@@ -211,6 +217,26 @@ export default class Krows {
   readonly account: {
     /** Get the account */
     get(options?: RequestOptions): Promise<Account>;
+  };
+  readonly accounts: {
+    /** Create an account. It works in test mode right away. The same `tax_id` cannot be in two of your accounts. */
+    create(params: AccountsCreateParams, options?: RequestOptions): Promise<ConnectedAccount>;
+    /** List accounts */
+    list(params?: AccountsListParams, options?: RequestOptions): ListPromise<ConnectedAccount>;
+    /** Get an account */
+    get(id: string, options?: RequestOptions): Promise<ConnectedAccount>;
+    /** Change an account. Once it is authorized, `tax_id` and `legal_name` come from its documents and no longer change. */
+    update(id: string, params?: AccountsUpdateParams, options?: RequestOptions): Promise<ConnectedAccount>;
+    /** Archive an account. It stops issuing at once and cannot be brought back. Its data can still be read. */
+    delete(id: string, options?: RequestOptions): Promise<ConnectedAccount>;
+    /** Ask for authorization. Returns a link that works for 30 days. Whoever represents the company opens it, identifies themselves and signs. Needs a card in your console. */
+    authorizationLink(id: string, params?: AccountsAuthorizationLinkParams, options?: RequestOptions): Promise<{
+      object: string;
+      account: string | null;
+      url: string;
+      sent_to: string | null;
+      expires: string | null;
+    }>;
   };
   readonly webhookEndpoints: {
     /** Create an endpoint. This is the only time you will see the `secret`. Without `events`, it receives everything. */
@@ -924,6 +950,46 @@ export interface Account {
   };
 }
 
+export interface ConnectedAccount {
+  /** Unique ID of the object. */
+  id: string;
+  /** Type of object. */
+  object: string;
+  /** `company` or `individual`. If you don't send it, it comes from the tax ID. */
+  type: "company" | "individual";
+  /** What you call it. It is not on the invoices. */
+  name: string;
+  /** Its name on the invoices. For a self-employed person, their full name. Defaults to `name`. */
+  legal_name: string | null;
+  /** Spanish tax ID: NIF, NIE or CIF. It is checked. */
+  tax_id: string | null;
+  /** Its address on the invoices. Needed before the authorization. */
+  address: string | null;
+  /** City where it signs the authorization. */
+  city: string | null;
+  /** Always `ES` for now. */
+  country: string | null;
+  /** Whoever represents it. */
+  email: string | null;
+  /** `true` when it is authorized and can issue real invoices. */
+  can_issue_live: boolean;
+  /** `status` is `not_started`, `pending`, `active` or `revoked`. `pending` lists what is missing: `company_document`, `identity` or `signature`. */
+  authorization: {
+    status: string;
+    pending: string[];
+    requested: string | null;
+    authorized: string | null;
+  } | null;
+  /** Your own ID for this customer. It cannot repeat among your accounts. */
+  external_id: string | null;
+  /** Up to 20 keys of your own, with text, numbers or booleans. Sending it replaces the previous one. */
+  metadata: Record<string, any>;
+  /** `true` if you archived it. */
+  archived: boolean;
+  /** When it was created. */
+  created: string;
+}
+
 export interface WebhookEndpoint {
   /** Unique ID of the object. */
   id: string;
@@ -950,6 +1016,8 @@ export interface Event {
   object: string;
   /** What happened. See the list of events. */
   type: string;
+  /** The company it is from. With a developer key, this is how you know which customer it is. */
+  account: string | null;
   /** `test` or `live`, depending on the key you used. */
   mode: string;
   /** When it was created. */
@@ -1621,6 +1689,66 @@ export interface ExpensesMarkPaidParams {
   date?: string | null;
   /** Your reference for the payment. */
   reference?: string | null;
+}
+
+export interface AccountsCreateParams {
+  /** What you call it. It is not on the invoices. */
+  name: string;
+  /** Its name on the invoices. For a self-employed person, their full name. Defaults to `name`. */
+  legal_name?: string;
+  /** `company` or `individual`. If you don't send it, it comes from the tax ID. */
+  type?: "company" | "individual";
+  /** Spanish tax ID: NIF, NIE or CIF. It is checked. */
+  tax_id: string;
+  /** Its address on the invoices. Needed before the authorization. */
+  address?: string | null;
+  /** City where it signs the authorization. */
+  city?: string | null;
+  /** Whoever represents it. */
+  email?: string | null;
+  /** Your own ID for this customer. It cannot repeat among your accounts. */
+  external_id?: string | null;
+  /** Up to 20 keys of your own, with text, numbers or booleans. Sending it replaces the previous one. */
+  metadata?: Record<string, string | number | boolean> | null;
+}
+
+export interface AccountsListParams {
+  /** Only the one with this ID of yours. */
+  external_id?: string;
+  /** Send `true` to include the archived ones. */
+  archived?: string;
+  /** How many objects to return, from 1 to 100. Defaults to 20. */
+  limit?: number;
+  /** ID of the last object of the previous page. */
+  starting_after?: string;
+}
+
+export interface AccountsUpdateParams {
+  /** What you call it. It is not on the invoices. */
+  name?: string;
+  /** Its name on the invoices. For a self-employed person, their full name. Defaults to `name`. */
+  legal_name?: string;
+  /** Spanish tax ID: NIF, NIE or CIF. It is checked. */
+  tax_id?: string;
+  /** Its address on the invoices. Needed before the authorization. */
+  address?: string | null;
+  /** City where it signs the authorization. */
+  city?: string | null;
+  /** Whoever represents it. */
+  email?: string | null;
+  /** Your own ID for this customer. It cannot repeat among your accounts. */
+  external_id?: string | null;
+  /** Up to 20 keys of your own, with text, numbers or booleans. Sending it replaces the previous one. */
+  metadata?: Record<string, string | number | boolean> | null;
+}
+
+export interface AccountsAuthorizationLinkParams {
+  /** If you send it, we email the link on your behalf. */
+  email?: string;
+  /** Where they go when they finish. */
+  return_url?: string;
+  /** Language of the page and the email: `es`, the default, or `en`. */
+  language?: "es" | "en";
 }
 
 export interface WebhookEndpointsCreateParams {

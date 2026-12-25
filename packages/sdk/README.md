@@ -60,6 +60,13 @@ try {
 
 **Retries.** A cut connection, a 429 or a 502 is tried again twice, always with the same `Idempotency-Key`, so nothing is done twice. Change it with `new Krows(key, { maxRetries: 0, timeout: 10_000 })`, or set your own key per request: `krows.invoices.create({ … }, { idempotencyKey: 'order-1234' })`.
 
+**Many companies.** With a [developer key](https://developers.krows.app/platform/), one key works for all your customers.
+
+```javascript
+const account = await krows.accounts.create({ name: 'Bar Pepe', tax_id: 'B87654323' });
+await krows.withAccount(account.id).invoices.list();
+```
+
 **Webhooks.** Pass the body exactly as it arrived.
 
 ```javascript

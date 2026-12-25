@@ -47,6 +47,7 @@ ${bold('Options')}
   --json                             the full answer as JSON. It is the default when you pipe it
   --live                             use your live key. Without it, always the test one
   --key sk_test_…                    use this key once. Also KROWS_KEY in the environment
+  --account acct_…                   with a developer key, which account it is for. Also KROWS_ACCOUNT
   --all                              every page of a list, not just the first one
   -y, --yes                          don't ask before changing things in live
   -h, --help                         help for any command
@@ -94,7 +95,7 @@ function body(o, fields) {
   }
   return b;
 }
-const EXTRA = new Set(['json', 'live', 'key', 'yes', 'all', 'output', 'file', 'help', 'idempotency-key', 'no-color']);
+const EXTRA = new Set(['json', 'live', 'key', 'account', 'yes', 'all', 'output', 'file', 'help', 'idempotency-key', 'no-color']);
 function queryOf(o, fields = {}) {
   const q = {};
   for (const [k, v] of Object.entries(o.opt)) if (!EXTRA.has(k)) { const n = k.replace(/-/g, '_'); if (!(n in fields) && !['limit', 'starting_after'].includes(n)) throw new Stop(`This list has no --${k}. It has: ${[...Object.keys(fields)].map((x) => '--' + x.replace(/_/g, '-')).join(', ') || 'no filters'}.`); q[n] = v; }
@@ -109,7 +110,7 @@ function client(o) {
   if (given && !o.opt.live && modeOf(given) === 'live') throw new Stop('That is a live key. Add --live to use it: from here on it is your real company.');
   const key = given ?? c[want];
   if (!key) throw new Stop(want === 'live' ? 'There is no live key on this computer. Create one in Krows and save it with krows login.' : 'There is no key yet. Run krows login.');
-  const k = new Krows(key); k.mode = modeOf(key); return k;
+  const k = new Krows(key, o.opt.account ? { account: o.opt.account } : {}); k.mode = modeOf(key); return k;
 }
 async function ask(q, hidden = false) {
   if (!process.stdin.isTTY) return null;
@@ -137,14 +138,25 @@ async function login(o) {
     key = await ask('Key: ', true);
   } else key ??= await stdin();
   if (!key) throw new Stop('No key, nothing saved.');
-  const a = await new Krows(key).account.get(), m = modeOf(key);
-  save({ [m]: key, [`${m}_company`]: a.name });
+  const m = modeOf(key), a = await new Krows(key).account.get().catch((e) => { if (e.code === 'account_required') return null; throw e; });
+  save({ [m]: key, [`${m}_company`]: a?.name ?? 'Developer account' });
+  if (!a) {
+    say(`${green('Done.')} ${bold('Developer account')}, ${m === 'live' ? red('live') : 'test'} key. Saved in ${FILE}, readable only by you.`);
+    say(dim('Try krows accounts list, and add --account acct_… to work with one of them.'));
+    return 0;
+  }
   say(`${green('Done.')} ${bold(clean(a.name))}, ${m === 'live' ? red('live') : 'test'} key. Saved in ${FILE}, readable only by you.`);
   say(m === 'live' ? dim('Add --live to each command that should use it.') : dim('Try krows invoices list'));
   return 0;
 }
 async function whoami(o) {
-  const k = client(o), a = await k.account.get();
+  const k = client(o), a = await k.account.get().catch((e) => { if (e.code === 'account_required') return null; throw e; });
+  if (!a) {
+    const { data, has_more } = await k.accounts.list({ limit: 100 });
+    if (o.opt.json || !tty) { out(json({ object: 'developer_account', mode: k.mode, accounts: data.length, has_more })); return 0; }
+    out(`${bold('Developer account')}\n${k.mode === 'live' ? red('live') : 'test'}, ${data.length}${has_more ? '+' : ''} ${data.length === 1 ? 'account' : 'accounts'}. ${dim('Add --account acct_… to work with one of them.')}`);
+    return 0;
+  }
   if (o.opt.json || !tty) { out(json(a)); return 0; }
   out(`${bold(clean(a.name))}  ${dim(clean(a.tax_id ?? ''))}\n${a.mode === 'live' ? red('live') : 'test'}, ${a.api_key.type === 'full' ? 'full key' : 'restricted key: ' + Object.entries(a.api_key.permissions ?? {}).map(([r, n]) => `${r} ${n}`).join(', ')}`);
   return 0;
